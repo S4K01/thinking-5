@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>امتحان الابتكار والاختراع والاكتشاف</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #fdf2e9; margin: 0; padding: 20px; color: #333; }
+    .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #d35400; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+    .section-title { background: #2c3e50; color: white; padding: 10px 15px; border-radius: 8px; margin: 30px 0 15px 0; font-size: 1.2em; }
+    .question-box { background: #f9f9f9; border: 1px solid #e0e0e0; padding: 15px; border-radius: 10px; margin-bottom: 15px; transition: 0.3s; }
+    .question-box:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .q-text { font-weight: bold; margin-bottom: 10px; display: block; }
+    .options label { display: block; padding: 8px; cursor: pointer; border-radius: 5px; transition: 0.2s; }
+    .options label:hover { background: #e8f4fd; }
+    input[type="radio"] { margin-left: 10px; transform: scale(1.2); }
+    
+    .submit-btn { display: block; width: 100%; padding: 15px; background: #27ae60; color: white; border: none; border-radius: 8px; font-size: 1.2em; cursor: pointer; margin-top: 30px; font-weight: bold; }
+    .submit-btn:hover { background: #219150; }
+
+    .result-box { display: none; margin-top: 30px; background: #2c3e50; color: white; padding: 20px; border-radius: 10px; }
+    .result-item { margin-bottom: 10px; border-bottom: 1px solid #465b70; padding-bottom: 5px; }
+    .choice-label { font-weight: bold; }
+    .correct { color: #2ecc71; }
+    .wrong { color: #e74c3c; }
+    .score { font-size: 1.5em; text-align: center; margin-bottom: 20px; color: #f1c40f; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📝 امتحان الابتكار والاختراع والاكتشاف</h1>
+    
+    <form id="quizForm">
+        <!-- قسم الصح والخطأ -->
+        <div class="section-title">أولاً: ضع علامة صح أو خطأ</div>
+        <div id="tf-container"></div>
+
+        <!-- قسم الاختيارات -->
+        <div class="section-title">ثانياً: اختر الإجابة الصحيحة</div>
+        <div id="mcq-container"></div>
+
+        <button type="button" class="submit-btn" onclick="calculateResult()">عرض النتيجة وتصحيح الإجابات</button>
+        <button type="button" class="submit-btn" style="background-color: #c0392b; margin-top: 10px;" onclick="clearData()">مسح إجاباتي والبدء من جديد</button>
+    </form>
+
+    <div id="result-display" class="result-box">
+        <div id="final-score" class="score"></div>
+        <h3 style="text-align:center; border-bottom:1px solid white; padding-bottom:10px;">تفاصيل الإجابات</h3>
+        <div id="summary-content"></div>
+    </div>
+</div>
+
+<script>
+    // 1. تعريف الأسئلة والإجابات الصحيحة (النسخة الجديدة)
+    const tfData = [
+        { q: "1. يُعرف الابتكار بأنه تنفيذ شيء جديد لم يتم تنفيذ مثله من قبل في سوق العمل.", ans: "صح" },
+        { q: "2. ترى منظمة التعاون الاقتصادي والتنمية أن الابتكار يقتصر فقط على إنتاج سلع مادية جديدة.", ans: "خطأ" },
+        { q: "3. يمكن أن يكون الابتكار في صورة أسلوب تسويق جديد أو تنظيم لمكان العمل.", ans: "صح" },
+        { q: "4. الاختراع هو فعل إنشاء أو تصميم جهاز أو طريقة لم تكن موجودة من قبل خاصة في مجال العلوم.", ans: "صح" },
+        { q: "5. الاكتشاف هو قدرة الشخص على العثور على فكرة أو رأي كان موجوداً قديماً ولم يسبقه إليه أحد.", ans: "صح" },
+        { q: "6. الابتكار يحتاج إلى وقت وجهد ومال لكي يتحقق.", ans: "صح" },
+        { q: "7. الإبداع لا يحتاج إلى وقت أو مجهود أو مال.", ans: "صح" },
+        { q: "8. الابتكار هو شيء غير قابل للقياس المادي.", ans: "خطأ" },
+        { q: "9. الإبداع هو عملية عقلية غير قابلة للقياس المادي.", ans: "صح" },
+        { q: "10. الاختراع هو فكرة علمية جديدة تتحول من خلال البحث والتجربة إلى كائن ملموس.", ans: "صح" },
+        { q: "11. الاختراع هو شيء قابل للقياس ويحتاج لوقت ومجهود ومال.", ans: "صح" },
+        { q: "12. الاكتشاف يتم عن طريق الحواس.", ans: "صح" },
+        { q: "13. الابتكار قد يتضمن تغييرات في العلاقات الخارجية للمنظمة أو أنواع المنظمات الجديدة.", ans: "صح" },
+        { q: "14. الفرق الجوهري بين الاختراع والابتكار هو أن الاختراع يشترط الوجود في 'سوق العمل'.", ans: "خطأ" },
+        { q: "15. الإبداع والابتكار هما مصطلحان متطابقان تماماً في المعنى والقياس.", ans: "صح" } // تم الالتزام بنموذج الإجابة المرسل
+    ];
+
+    const mcqData = [
+        { q: "1. تنفيذ شيء جديد لم يسبق تنفيذه في 'سوق العمل' هو تعريف:", options: ["الاختراع", "الاكتشاف", "الابتكار", "الموهبة"], ans: "الابتكار" },
+        { q: "2. يعتبر 'إنشاء جهاز أو آلة' لم تكن موجودة من قبل في مجال العلوم:", options: ["اكتشافاً", "اختراعاً", "ابتكاراً", "تفوقاً"], ans: "اختراعاً" },
+        { q: "3. القدرة على إيجاد فكرة كانت موجودة بالفعل لكن لم يسبق لأحد استخدامها:", options: ["الابتكار", "الإبداع", "الاختراع", "الاكتشاف"], ans: "الاكتشاف" },
+        { q: "4. أي من المفاهيم التالية يوصف بأنه 'شيء مادي قابل للقياس'؟", options: ["الإبداع", "الابتكار", "التفكير السطحي", "التفكير الخرافي"], ans: "الابتكار" },
+        { q: "5. وفقاً لمنظمة التعاون الاقتصادي، يشمل الابتكار أساليب جديدة في:", options: ["التسويق فقط", "تنظيم العمل فقط", "الإنتاج والتسويق والتنظيم", "الحفظ والتلقين"], ans: "الإنتاج والتسويق والتنظيم" },
+        { q: "6. العملية التي 'لا تحتاج' إلى وقت وجهد ومال هي:", options: ["الابتكار", "الإبداع", "الاختراع", "التحسين"], ans: "الإبداع" },
+        { q: "7. يتم الاكتشاف بشكل أساسي من خلال:", options: ["الحواس", "المعادلات الرياضية فقط", "الآلات المعقدة فقط", "القراءة فقط"], ans: "الحواس" },
+        { q: "8. تحويل الفكرة العلمية من خلال البحث والتجربة إلى 'كائن ملموس' يسمى:", options: ["إبداعاً", "اكتشافاً", "اختراعاً", "تفكيراً ناقداً"], ans: "اختراعاً" },
+        { q: "9. الابتكار في 'أنواع المنظمات الجديدة' يندرج تحت تعريف:", options: ["اليونسكو", "منظمة الصحة العالمية", "منظمة التعاون الاقتصادي والتنمية", "الجمهية الأمريكية للنفس"], ans: "منظمة التعاون الاقتصادي والتنمية" },
+        { q: "10. واحدة من الخصائص التالية تميز 'الإبداع' عن 'الابتكار':", options: ["أنه ملموس", "أنه غير قابل للقياس", "أنه يحتاج لمال كثير", "أنه يرتبط بسوق العمل"], ans: "أنه غير قابل للقياس" },
+        { q: "11. الاختراع يحتاج إلى ..... لكي يتحول إلى كائن ملموس:", options: ["الصدفة فقط", "البحث والتجربة", "التقليد", "التفكير السطحي"], ans: "البحث والتجربة" },
+        { q: "12. إيجاد فكرة تناسب الشخص أو تجعله مستخدماً لها (وكانت موجودة قديماً) هو:", options: ["اختراع", "ابتكار", "اكتشاف", "تحسين"], ans: "اكتشاف" },
+        { q: "13. الابتكار في 'سير العمل' داخل المصنع يعتبر:", options: ["اختراعاً علمياً", "ابتكاراً تنظيمياً", "اكتشافاً حسياً", "موهبة فطرية"], ans: "ابتكاراً تنظيمياً" },
+        { q: "14. يُعد الابتكار متميزاً عن الإبداع في كونه مرتبطاً بـ:", options: ["الخيال فقط", "التنفيذ الفعلي في سوق العمل", "الأحلام", "العقل الباطن"], ans: "التنفيذ الفعلي في سوق العمل" },
+        { q: "15. المصطلح الذي يشترك مع الابتكار في حاجته لـ (الوقت والجهد والمال) هو:", options: ["الإبداع", "الاختراع", "التفكير المجرد", "الحظ"], ans: "الاختراع" }
+    ];
+
+    // 2. دالة لرسم الأسئلة (صح وخطأ)
+    function renderTF() {
+        const container = document.getElementById('tf-container');
+        tfData.forEach((item, index) => {
+            container.innerHTML += `
+            <div class="question-box">
+                <span class="q-text">${item.q}</span>
+                <div class="options">
+                    <label><input type="radio" name="tf_${index}" value="صح" onchange="saveAnswer('tf_${index}', 'صح')"> (ص) صح</label>
+                    <label><input type="radio" name="tf_${index}" value="خطأ" onchange="saveAnswer('tf_${index}', 'خطأ')"> (خ) خطأ</label>
+                </div>
+            </div>`;
+        });
+    }
+
+    // 3. دالة لرسم الأسئلة (اختياري)
+    function renderMCQ() {
+        const container = document.getElementById('mcq-container');
+        mcqData.forEach((item, index) => {
+            let html = `<div class="question-box">
+                <span class="q-text">${item.q}</span>
+                <div class="options">`;
+            item.options.forEach(opt => {
+                html += `<label><input type="radio" name="mcq_${index}" value="${opt}" onchange="saveAnswer('mcq_${index}', '${opt}')"> ${opt}</label>`;
+            });
+            html += `</div></div>`;
+            container.innerHTML += html;
+        });
+    }
+
+    // 4. حفظ الإجابة في LocalStorage
+    function saveAnswer(key, value) {
+        localStorage.setItem(key, value);
+    }
+
+    // 5. استرجاع الإجابات عند التحميل
+    function loadAnswers() {
+        // استرجاع الصح والخطأ
+        tfData.forEach((_, index) => {
+            const val = localStorage.getItem(`tf_${index}`);
+            if (val) {
+                const el = document.querySelector(`input[name="tf_${index}"][value="${val}"]`);
+                if (el) el.checked = true;
+            }
+        });
+        // استرجاع الاختياري
+        mcqData.forEach((_, index) => {
+            const val = localStorage.getItem(`mcq_${index}`);
+            if (val) {
+                const el = document.querySelector(`input[name="mcq_${index}"][value="${val}"]`);
+                if (el) el.checked = true;
+            }
+        });
+    }
+
+    // 6. حساب النتيجة وعرض التصحيح
+    function calculateResult() {
+        const resultBox = document.getElementById('result-display');
+        const summary = document.getElementById('summary-content');
+        const scoreDiv = document.getElementById('final-score');
+        
+        let score = 0;
+        let total = tfData.length + mcqData.length;
+        let content = "";
+
+        // تصحيح الصح والخطأ
+        content += "<h4>أولاً: الصح والخطأ</h4>";
+        tfData.forEach((item, index) => {
+            const selected = document.querySelector(`input[name="tf_${index}"]:checked`);
+            const userAns = selected ? selected.value : "لم يتم الاختيار";
+            let statusClass = "wrong";
+            let statusText = "❌";
+
+            if (userAns === item.ans) {
+                score++;
+                statusClass = "correct";
+                statusText = "✅";
+            }
+
+            content += `<div class="result-item">
+                <div>${item.q}</div>
+                إجابتك: <span class="choice-label ${statusClass}">${userAns} ${statusText}</span>
+                ${userAns !== item.ans ? `<br><span style="color:#2ecc71">الإجابة الصحيحة: ${item.ans}</span>` : ""}
+            </div>`;
+        });
+
+        // تصحيح الاختياري
+        content += "<h4>ثانياً: الاختياري</h4>";
+        mcqData.forEach((item, index) => {
+            const selected = document.querySelector(`input[name="mcq_${index}"]:checked`);
+            const userAns = selected ? selected.value : "لم يتم الاختيار";
+            let statusClass = "wrong";
+            let statusText = "❌";
+
+            if (userAns === item.ans) {
+                score++;
+                statusClass = "correct";
+                statusText = "✅";
+            }
+
+            content += `<div class="result-item">
+                <div>${item.q}</div>
+                إجابتك: <span class="choice-label ${statusClass}">${userAns} ${statusText}</span>
+                ${userAns !== item.ans ? `<br><span style="color:#2ecc71">الإجابة الصحيحة: ${item.ans}</span>` : ""}
+            </div>`;
+        });
+
+        scoreDiv.innerHTML = `النتيجة النهائية: ${score} من ${total}`;
+        summary.innerHTML = content;
+        resultBox.style.display = "block";
+        resultBox.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 7. دالة مسح البيانات
+    function clearData() {
+        localStorage.clear();
+        location.reload();
+    }
+
+    // التشغيل عند فتح الصفحة
+    renderTF();
+    renderMCQ();
+    loadAnswers();
+
+</script>
+
+</body>
+</html>
